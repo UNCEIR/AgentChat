@@ -16,7 +16,12 @@ WORKDIR /app
 COPY requirements.txt .
 
 # 🚀 安装Python依赖（使用pip镜像源加速）
-RUN pip install --no-cache-dir -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple/
+RUN pip install --no-cache-dir -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple/ 
+
+# 确保 rsa 包被安装（有时 pip 在安装依赖时会失败或遗漏，显式安装能提高可靠性）
+RUN pip install --no-cache-dir rsa==4.9 -i https://pypi.tuna.tsinghua.edu.cn/simple/
+#  安装 rsa 和 cryptography 以修复 fastapi-jwt-auth 与 Pydantic 2 的兼容性问题
+RUN pip install rsa==4.9 cryptography==42.0.5 -i https://pypi.tuna.tsinghua.edu.cn/simple/
 
 
 #⚠️修复 fastapi-jwt-auth 与 Pydantic 2 的兼容性问题

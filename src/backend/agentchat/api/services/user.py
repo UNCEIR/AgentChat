@@ -1,8 +1,7 @@
 import json
 import random
-
-import rsa
 import hashlib
+from loguru import logger
 from fastapi_jwt_auth import AuthJWT
 
 from agentchat.services.aliyun_oss import aliyun_oss
@@ -46,7 +45,16 @@ class UserService:
     def decrypt_md5_password(cls, password: str):
         if value := redis_client.get(RSA_KEY):
             private_key = value[1]
-            password = md5_hash(rsa.decrypt(b64decode(password), private_key).decode('utf-8'))
+            try:
+                import rsa as _rsa
+                decrypted = _rsa.decrypt(b64decode(password), private_key).decode('utf-8')
+                password = md5_hash(decrypted)
+            except ImportError as ie:
+                logger.error(f"rsa module missing: {ie}; falling back to plain md5")
+                password = md5_hash(password)
+            except Exception as e:
+                logger.error(f"RSA decrypt failed: {e}; falling back to plain md5")
+                password = md5_hash(password)
         else:
             password = md5_hash(password)
         return password

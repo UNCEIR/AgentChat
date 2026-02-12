@@ -1,3 +1,4 @@
+import os
 import yaml
 from loguru import logger
 from types import SimpleNamespace
@@ -57,5 +58,22 @@ async def initialize_app_settings(file_path: str = None):
 
             for key, value in data.items():
                 setattr(app_settings, key, value)
+
+            # 环境变量覆盖：如果 Docker 提供了 DATABASE_URL/REDIS_URL，优先使用它们
+            db_url = os.getenv("DATABASE_URL")
+            if db_url:
+                endpoint = db_url
+                if db_url.startswith("mysql://"):
+                    endpoint = db_url.replace("mysql://", "mysql+pymysql://", 1)
+                app_settings.mysql["endpoint"] = endpoint
+                async_db = os.getenv("ASYNC_DATABASE_URL")
+                if async_db:
+                    app_settings.mysql["async_endpoint"] = async_db
+                else:
+                    app_settings.mysql["async_endpoint"] = endpoint.replace("mysql+pymysql://", "mysql+aiomysql://", 1)
+
+            redis_url = os.getenv("REDIS_URL")
+            if redis_url:
+                app_settings.redis["endpoint"] = redis_url
     except Exception as e:
         logger.error(f"Yaml file loading error: {e}")
